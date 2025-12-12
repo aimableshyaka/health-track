@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Maternal and Child Health Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Dashboard Screen -->
+    <div id="dashboard-screen" class="screen active">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-heartbeat"></i>
+                <span>Health Tracker - Doctor Portal</span>
+            </div>
+            <div class="nav-user">
+                <span id="user-name"></span>
+                <button id="logout-btn" class="btn btn-secondary">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <ul class="nav-menu">
+                    <li><a href="#" data-section="overview" class="nav-link active"><i class="fas fa-home"></i> Overview</a></li>
+                    <li><a href="#" data-section="patients" class="nav-link"><i class="fas fa-users"></i> My Patients</a></li>
+                    <li><a href="#" data-section="appointments" class="nav-link"><i class="fas fa-calendar-check"></i> Appointments</a></li>
+                    <li><a href="#" data-section="profile" class="nav-link"><i class="fas fa-user-circle"></i> Profile</a></li>
+                </ul>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Notifications Area -->
+                <div id="notifications-container" class="notifications-container"></div>
+
+                <!-- Overview Section -->
+                <section id="overview-section" class="content-section active">
+                    <h2>Doctor Dashboard Overview</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-users"></i></div>
+                            <div class="stat-info">
+                                <h3 id="total-patients">0</h3>
+                                <p>Total Patients</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-calendar"></i></div>
+                            <div class="stat-info">
+                                <h3 id="upcoming-appointments-count">0</h3>
+                                <p>Upcoming Appointments</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-baby"></i></div>
+                            <div class="stat-info">
+                                <h3 id="pregnant-patients">0</h3>
+                                <p>Pregnant Patients</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-heart"></i></div>
+                            <div class="stat-info">
+                                <h3 id="new-mothers">0</h3>
+                                <p>New Mothers</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recent-activity">
+                        <h3>Recent Patient Activity</h3>
+                        <div id="recent-activity-container">
+                            <div class="empty-state">
+                                <i class="fas fa-clipboard-list"></i>
+                                <p>No recent activity to display.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Patients Section -->
+                <section id="patients-section" class="content-section">
+                    <h2>My Patients</h2>
+                    <div class="patients-container">
+                        <div id="patients-list-container">
+                            <div class="empty-state">
+                                <i class="fas fa-users"></i>
+                                <p>No patients found. Patients will appear here once they register.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Appointments Section -->
+                <section id="appointments-section" class="content-section">
+                    <h2>Appointment Management</h2>
+                    <div class="appointments-list">
+                        <h3>All Appointments</h3>
+                        <div id="appointments-list-container">
+                            <div class="empty-state">
+                                <i class="fas fa-calendar-times"></i>
+                                <p>No appointments scheduled.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Profile Section -->
+                <section id="profile-section" class="content-section">
+                    <h2>Profile Settings</h2>
+                    <form id="profile-form" class="health-form">
+                        <div class="form-group">
+                            <label for="profile-name"><i class="fas fa-user"></i> Full Name</label>
+                            <input type="text" id="profile-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profile-age"><i class="fas fa-birthday-cake"></i> Age (Optional)</label>
+                            <input type="number" id="profile-age" min="25" max="100">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                        <div id="profile-form-success" class="success-message"></div>
+                    </form>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+    
+    <!-- Firebase SDK -->
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="doctor-dashboard.js"></script>
+</body>
+</html>
+

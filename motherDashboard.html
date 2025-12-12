@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mother Dashboard - Maternal and Child Health Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Dashboard Screen -->
+    <div id="dashboard-screen" class="screen active">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-heartbeat"></i>
+                <span>Health Tracker</span>
+            </div>
+            <div class="nav-user">
+                <span id="user-name"></span>
+                <button id="logout-btn" class="btn btn-secondary">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <ul class="nav-menu">
+                    <li><a href="#" data-section="overview" class="nav-link active"><i class="fas fa-home"></i> Overview</a></li>
+                    <li><a href="#" data-section="health-input" class="nav-link"><i class="fas fa-plus-circle"></i> Add Health Data</a></li>
+                    <li><a href="#" data-section="progress" class="nav-link"><i class="fas fa-chart-line"></i> Progress Tracking</a></li>
+                    <li><a href="#" data-section="appointments" class="nav-link"><i class="fas fa-calendar-check"></i> Appointments</a></li>
+                    <li><a href="#" data-section="tips" class="nav-link"><i class="fas fa-lightbulb"></i> Health Tips</a></li>
+                    <li><a href="#" data-section="profile" class="nav-link"><i class="fas fa-user-circle"></i> Profile</a></li>
+                </ul>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Notifications Area -->
+                <div id="notifications-container" class="notifications-container"></div>
+
+                <!-- Overview Section -->
+                <section id="overview-section" class="content-section active">
+                    <h2>Dashboard Overview</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-weight"></i></div>
+                            <div class="stat-info">
+                                <h3 id="latest-weight">--</h3>
+                                <p>Latest Weight</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-heartbeat"></i></div>
+                            <div class="stat-info">
+                                <h3 id="latest-bp">--</h3>
+                                <p>Blood Pressure</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-calendar"></i></div>
+                            <div class="stat-info">
+                                <h3 id="upcoming-appointments-count">0</h3>
+                                <p>Upcoming Appointments</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-baby"></i></div>
+                            <div class="stat-info">
+                                <h3 id="current-stage">--</h3>
+                                <p>Current Stage</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recent-activity">
+                        <h3>Recent Health Records</h3>
+                        <div id="recent-records"></div>
+                    </div>
+                </section>
+
+                <!-- Health Input Section -->
+                <section id="health-input-section" class="content-section">
+                    <h2>Add Health Information</h2>
+                    <form id="health-form" class="health-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="health-date"><i class="fas fa-calendar"></i> Date</label>
+                                <input type="date" id="health-date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="health-weight"><i class="fas fa-weight"></i> Weight (kg)</label>
+                                <input type="number" id="health-weight" step="0.1" min="30" max="150">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="health-bp-systolic"><i class="fas fa-heartbeat"></i> Blood Pressure - Systolic</label>
+                                <input type="number" id="health-bp-systolic" min="70" max="200">
+                            </div>
+                            <div class="form-group">
+                                <label for="health-bp-diastolic"><i class="fas fa-heartbeat"></i> Blood Pressure - Diastolic</label>
+                                <input type="number" id="health-bp-diastolic" min="40" max="130">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="health-supplements"><i class="fas fa-pills"></i> Supplements Taken</label>
+                            <textarea id="health-supplements" rows="3" placeholder="e.g., Folic acid, Iron, Calcium"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="health-notes"><i class="fas fa-sticky-note"></i> Additional Notes</label>
+                            <textarea id="health-notes" rows="4" placeholder="Any other health information or concerns..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Health Record</button>
+                        <div id="health-form-error" class="error-message"></div>
+                        <div id="health-form-success" class="success-message"></div>
+                    </form>
+                </section>
+
+                <!-- Progress Tracking Section -->
+                <section id="progress-section" class="content-section">
+                    <h2>Progress Tracking</h2>
+                    <div class="chart-container">
+                        <canvas id="weight-chart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="bp-chart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Appointments Section -->
+                <section id="appointments-section" class="content-section">
+                    <h2>Appointment Management</h2>
+                    <div class="appointment-form-container">
+                        <h3>Schedule New Appointment</h3>
+                        <form id="appointment-form" class="health-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="appointment-title"><i class="fas fa-tag"></i> Appointment Title</label>
+                                    <input type="text" id="appointment-title" required placeholder="e.g., Prenatal Checkup">
+                                </div>
+                                <div class="form-group">
+                                    <label for="appointment-date"><i class="fas fa-calendar"></i> Date</label>
+                                    <input type="date" id="appointment-date" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="appointment-time"><i class="fas fa-clock"></i> Time</label>
+                                    <input type="time" id="appointment-time" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="appointment-location"><i class="fas fa-map-marker-alt"></i> Location</label>
+                                    <input type="text" id="appointment-location" placeholder="Clinic/Hospital name">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="appointment-notes"><i class="fas fa-sticky-note"></i> Notes</label>
+                                <textarea id="appointment-notes" rows="3" placeholder="Any special instructions or concerns..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Schedule Appointment</button>
+                        </form>
+                    </div>
+                    <div class="appointments-list">
+                        <h3>Your Appointments</h3>
+                        <div id="appointments-list-container"></div>
+                    </div>
+                </section>
+
+                <!-- Health Tips Section -->
+                <section id="tips-section" class="content-section">
+                    <h2>Stage-Specific Health Tips</h2>
+                    <div id="tips-container" class="tips-container"></div>
+                </section>
+
+                <!-- Profile Section -->
+                <section id="profile-section" class="content-section">
+                    <h2>Profile Settings</h2>
+                    <form id="profile-form" class="health-form">
+                        <div class="form-group">
+                            <label for="profile-name"><i class="fas fa-user"></i> Full Name</label>
+                            <input type="text" id="profile-name" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="profile-age"><i class="fas fa-birthday-cake"></i> Age</label>
+                                <input type="number" id="profile-age" min="13" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-stage"><i class="fas fa-calendar-alt"></i> Pregnancy Stage</label>
+                                <select id="profile-stage">
+                                    <option value="first-trimester">First Trimester (0-12 weeks)</option>
+                                    <option value="second-trimester">Second Trimester (13-27 weeks)</option>
+                                    <option value="third-trimester">Third Trimester (28-40 weeks)</option>
+                                    <option value="postpartum">Postpartum (0-12 months)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                        <div id="profile-form-success" class="success-message"></div>
+                    </form>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="mother-dashboard.js"></script>
+</body>
+</html>
+

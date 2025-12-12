@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maternal and Child Health Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Authentication Screen -->
+    <div id="auth-screen" class="screen active">
+        <div class="auth-container">
+            <div class="auth-header">
+                <i class="fas fa-heartbeat"></i>
+                <h1>Maternal & Child Health Tracker</h1>
+                <p>Your journey to healthy motherhood</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="tab-btn active" data-tab="login">Login</button>
+                <button class="tab-btn" data-tab="register">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form active">
+                <div class="form-group">
+                    <label for="login-email"><i class="fas fa-envelope"></i> Email</label>
+                    <input type="email" id="login-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password"><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+                <div id="login-error" class="error-message"></div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form">
+                <div class="form-group">
+                    <label for="register-name"><i class="fas fa-user"></i> Full Name</label>
+                    <input type="text" id="register-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-email"><i class="fas fa-envelope"></i> Email</label>
+                    <input type="email" id="register-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-password"><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="register-password" required minlength="6" placeholder="Minimum 6 characters">
+                    <small style="color: var(--text-secondary); font-size: 12px; margin-top: 5px; display: block;">Use a mix of letters, numbers, and symbols for better security</small>
+                </div>
+                <div class="form-group" id="user-type-group">
+                    <label for="register-user-type"><i class="fas fa-baby"></i> User Type</label>
+                    <select id="register-user-type" required>
+                        <option value="">Select type</option>
+                        <option value="pregnant">Pregnant</option>
+                        <option value="new-mother">New Mother</option>
+                    </select>
+                </div>
+                <div class="form-group" id="pregnancy-stage-group" style="display: none;">
+                    <label for="register-stage"><i class="fas fa-calendar-alt"></i> Pregnancy Stage</label>
+                    <select id="register-stage">
+                        <option value="">Select stage</option>
+                        <option value="first-trimester">First Trimester (0-12 weeks)</option>
+                        <option value="second-trimester">Second Trimester (13-27 weeks)</option>
+                        <option value="third-trimester">Third Trimester (28-40 weeks)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="age-group">
+                    <label for="register-age"><i class="fas fa-birthday-cake"></i> Age</label>
+                    <input type="number" id="register-age" required min="13" max="100">
+                </div>
+                <button type="submit" class="btn btn-primary">Register</button>
+                <div id="register-error" class="error-message"></div>
+                <div id="register-success" class="success-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+    
+    <!-- App Script -->
+    <script src="app.js"></script>
+    
+</body>
+</html>
+
