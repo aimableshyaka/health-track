@@ -1,18 +1,4 @@
-// Import shared functionality from app.js
-import { auth, db } from './firebase-config.js';
-import { signOut, onAuthStateChanged } from 'firebase/auth';
-import {
-    collection,
-    doc,
-    getDoc,
-    addDoc,
-    query,
-    orderBy,
-    getDocs,
-    updateDoc,
-    deleteDoc,
-    Timestamp
-} from 'firebase/firestore';
+// mother-dashboard.js - No Firebase, using localStorage
 
 // Global state
 let currentUser = null;
@@ -20,7 +6,7 @@ let userProfile = null;
 let weightChart = null;
 let bpChart = null;
 
-// Health tips data (same as in app.js)
+// Health tips data based on pregnancy stage
 const healthTips = {
     'first-trimester': [
         { category: 'Nutrition', title: 'Folic Acid is Essential', content: 'Take 400-800 mcg of folic acid daily to prevent neural tube defects. Include leafy greens, citrus fruits, and fortified cereals in your diet.' },
@@ -54,7 +40,7 @@ const healthTips = {
 
 // Initialize dashboard
 document.addEventListener('DOMContentLoaded', () => {
-    initializeAuth();
+    checkAuth();
     setupEventListeners();
     setDefaultDate();
 });
@@ -67,41 +53,29 @@ function setDefaultDate() {
     if (appointmentDateInput) appointmentDateInput.value = today;
 }
 
-function initializeAuth() {
-    onAuthStateChanged(auth, (user) => {
-        if (user) {
-            currentUser = user;
-            loadUserProfile();
-        } else {
-            window.location.href = 'index.html';
-        }
-    });
-}
-
-async function loadUserProfile() {
+function checkAuth() {
+    const userStr = localStorage.getItem('currentUser');
+    if (!userStr) {
+        window.location.href = 'index.html';
+        return;
+    }
+    
     try {
-        showLoading(true);
-        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-        
-        if (userDoc.exists()) {
-            userProfile = userDoc.data();
-            if (userProfile.role !== 'mother') {
-                // Redirect if not a mother
-                window.location.href = 'index.html';
-                return;
-            }
-            displayUserInfo();
-            loadDashboardData();
-        }
+        currentUser = JSON.parse(userStr);
+        userProfile = currentUser;
+        displayUserInfo();
+        loadDashboardData();
     } catch (error) {
-        console.error('Error loading profile:', error);
-    } finally {
-        showLoading(false);
+        console.error('Error loading user:', error);
+        window.location.href = 'index.html';
     }
 }
 
 function setupEventListeners() {
-    document.getElementById('logout-btn').addEventListener('click', handleLogout);
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', handleLogout);
+    }
     
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
@@ -111,27 +85,43 @@ function setupEventListeners() {
         });
     });
     
-    document.getElementById('health-form').addEventListener('submit', handleHealthSubmit);
-    document.getElementById('appointment-form').addEventListener('submit', handleAppointmentSubmit);
-    document.getElementById('profile-form').addEventListener('submit', handleProfileUpdate);
+    const healthForm = document.getElementById('health-form');
+    if (healthForm) {
+        healthForm.addEventListener('submit', handleHealthSubmit);
+    }
+    
+    const appointmentForm = document.getElementById('appointment-form');
+    if (appointmentForm) {
+        appointmentForm.addEventListener('submit', handleAppointmentSubmit);
+    }
+    
+    const profileForm = document.getElementById('profile-form');
+    if (profileForm) {
+        profileForm.addEventListener('submit', handleProfileUpdate);
+    }
 }
 
-async function handleLogout() {
-    try {
-        await signOut(auth);
-        window.location.href = 'index.html';
-    } catch (error) {
-        console.error('Logout error:', error);
-    }
+function handleLogout() {
+    localStorage.removeItem('currentUser');
+    window.location.href = 'index.html';
 }
 
 function displayUserInfo() {
     if (userProfile) {
-        document.getElementById('user-name').textContent = userProfile.name || 'User';
-        document.getElementById('profile-name').value = userProfile.name || '';
-        document.getElementById('profile-age').value = userProfile.age || '';
-        document.getElementById('profile-stage').value = userProfile.stage || 'first-trimester';
-        document.getElementById('current-stage').textContent = formatStage(userProfile.stage);
+        const userNameEl = document.getElementById('user-name');
+        if (userNameEl) userNameEl.textContent = userProfile.name || 'User';
+        
+        const profileNameInput = document.getElementById('profile-name');
+        if (profileNameInput) profileNameInput.value = userProfile.name || '';
+        
+        const profileAgeInput = document.getElementById('profile-age');
+        if (profileAgeInput) profileAgeInput.value = userProfile.age || '';
+        
+        const profileStageSelect = document.getElementById('profile-stage');
+        if (profileStageSelect) profileStageSelect.value = userProfile.stage || 'first-trimester';
+        
+        const currentStageEl = document.getElementById('current-stage');
+        if (currentStageEl) currentStageEl.textContent = formatStage(userProfile.stage);
     }
 }
 
@@ -142,7 +132,7 @@ function formatStage(stage) {
         'third-trimester': 'Third Trimester',
         'postpartum': 'Postpartum'
     };
-    return stages[stage] || stage;
+    return stages[stage] || stage || '--';
 }
 
 function switchSection(section) {
@@ -165,31 +155,54 @@ function switchSection(section) {
     }
 }
 
+// localStorage helper functions
+function getUserData() {
+    if (!currentUser) return null;
+    const userData = localStorage.getItem(`userData_${currentUser.id}`);
+    return userData ? JSON.parse(userData) : { healthRecords: [], appointments: [] };
+}
+
+function saveUserData(userData) {
+    if (!currentUser) return;
+    localStorage.setItem(`userData_${currentUser.id}`, JSON.stringify(userData));
+}
+
+function updateUserProfile(updates) {
+    if (!currentUser) return;
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+    const userIndex = users.findIndex(u => u.id === currentUser.id);
+    if (userIndex !== -1) {
+        users[userIndex] = { ...users[userIndex], ...updates };
+        localStorage.setItem('users', JSON.stringify(users));
+        currentUser = users[userIndex];
+        userProfile = currentUser;
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    }
+}
+
 async function loadDashboardData() {
     if (!currentUser) return;
     
     try {
-        const healthQuery = query(
-            collection(db, 'users', currentUser.uid, 'healthRecords'),
-            orderBy('date', 'desc')
-        );
+        const userData = getUserData();
+        const records = userData.healthRecords || [];
         
-        const healthSnapshot = await getDocs(healthQuery);
-        const records = [];
-        healthSnapshot.forEach(doc => {
-            records.push({ id: doc.id, ...doc.data() });
-        });
+        // Sort by date (newest first)
+        records.sort((a, b) => new Date(b.date) - new Date(a.date));
         
+        // Update stats
         if (records.length > 0) {
             const latest = records[0];
-            document.getElementById('latest-weight').textContent = 
-                latest.weight ? `${latest.weight} kg` : '--';
+            const weightEl = document.getElementById('latest-weight');
+            if (weightEl) weightEl.textContent = latest.weight ? `${latest.weight} kg` : '--';
             
-            if (latest.bpSystolic && latest.bpDiastolic) {
-                document.getElementById('latest-bp').textContent = 
-                    `${latest.bpSystolic}/${latest.bpDiastolic}`;
-            } else {
-                document.getElementById('latest-bp').textContent = '--';
+            const bpEl = document.getElementById('latest-bp');
+            if (bpEl) {
+                if (latest.bpSystolic && latest.bpDiastolic) {
+                    bpEl.textContent = `${latest.bpSystolic}/${latest.bpDiastolic}`;
+                } else {
+                    bpEl.textContent = '--';
+                }
             }
         }
         
@@ -203,6 +216,7 @@ async function loadDashboardData() {
 
 function displayRecentRecords(records) {
     const container = document.getElementById('recent-records');
+    if (!container) return;
     
     if (records.length === 0) {
         container.innerHTML = '<div class="empty-state"><i class="fas fa-clipboard-list"></i><p>No health records yet. Add your first record!</p></div>';
@@ -210,7 +224,7 @@ function displayRecentRecords(records) {
     }
     
     container.innerHTML = records.map(record => {
-        const date = record.date?.toDate ? record.date.toDate() : new Date(record.date);
+        const date = new Date(record.date);
         return `
             <div class="record-item">
                 <div>
@@ -223,18 +237,18 @@ function displayRecentRecords(records) {
     }).join('');
 }
 
-async function handleHealthSubmit(e) {
+function handleHealthSubmit(e) {
     e.preventDefault();
     if (!currentUser) return;
     
     const formData = {
-        date: Timestamp.fromDate(new Date(document.getElementById('health-date').value)),
+        date: document.getElementById('health-date').value,
         weight: document.getElementById('health-weight').value ? parseFloat(document.getElementById('health-weight').value) : null,
         bpSystolic: document.getElementById('health-bp-systolic').value ? parseInt(document.getElementById('health-bp-systolic').value) : null,
         bpDiastolic: document.getElementById('health-bp-diastolic').value ? parseInt(document.getElementById('health-bp-diastolic').value) : null,
         supplements: document.getElementById('health-supplements').value || '',
         notes: document.getElementById('health-notes').value || '',
-        createdAt: Timestamp.now()
+        createdAt: new Date().toISOString()
     };
     
     if (!formData.weight && !formData.bpSystolic && !formData.supplements && !formData.notes) {
@@ -244,10 +258,15 @@ async function handleHealthSubmit(e) {
     
     try {
         showLoading(true);
-        await addDoc(collection(db, 'users', currentUser.uid, 'healthRecords'), formData);
+        const userData = getUserData();
+        userData.healthRecords = userData.healthRecords || [];
+        userData.healthRecords.push(formData);
+        saveUserData(userData);
+        
         document.getElementById('health-form').reset();
         setDefaultDate();
         showSuccess('Health record saved successfully!', document.getElementById('health-form-success'));
+        
         if (document.getElementById('overview-section').classList.contains('active')) {
             loadDashboardData();
         }
@@ -259,36 +278,25 @@ async function handleHealthSubmit(e) {
     }
 }
 
-async function loadProgressCharts() {
+function loadProgressCharts() {
     if (!currentUser) return;
     
     try {
-        const healthQuery = query(
-            collection(db, 'users', currentUser.uid, 'healthRecords'),
-            orderBy('date', 'asc')
-        );
+        const userData = getUserData();
+        const records = (userData.healthRecords || []).sort((a, b) => new Date(a.date) - new Date(b.date));
         
-        const healthSnapshot = await getDocs(healthQuery);
-        const records = [];
-        healthSnapshot.forEach(doc => {
-            const data = doc.data();
-            records.push({
-                date: data.date?.toDate ? data.date.toDate() : new Date(data.date),
-                weight: data.weight,
-                bpSystolic: data.bpSystolic,
-                bpDiastolic: data.bpDiastolic
-            });
-        });
+        // Weight chart
+        const weightCtx = document.getElementById('weight-chart');
+        if (!weightCtx) return;
         
-        const weightCtx = document.getElementById('weight-chart').getContext('2d');
         if (weightChart) weightChart.destroy();
         
         const weightData = records.filter(r => r.weight !== null && r.weight !== undefined);
         if (weightData.length > 0) {
-            weightChart = new Chart(weightCtx, {
+            weightChart = new Chart(weightCtx.getContext('2d'), {
                 type: 'line',
                 data: {
-                    labels: weightData.map(r => r.date.toLocaleDateString()),
+                    labels: weightData.map(r => new Date(r.date).toLocaleDateString()),
                     datasets: [{
                         label: 'Weight (kg)',
                         data: weightData.map(r => r.weight),
@@ -306,19 +314,22 @@ async function loadProgressCharts() {
                 }
             });
         } else {
-            document.getElementById('weight-chart').parentElement.innerHTML = 
+            weightCtx.parentElement.innerHTML = 
                 '<div class="empty-state"><i class="fas fa-chart-line"></i><p>No weight data available yet. Add health records to see your progress!</p></div>';
         }
         
-        const bpCtx = document.getElementById('bp-chart').getContext('2d');
+        // Blood pressure chart
+        const bpCtx = document.getElementById('bp-chart');
+        if (!bpCtx) return;
+        
         if (bpChart) bpChart.destroy();
         
         const bpData = records.filter(r => r.bpSystolic !== null && r.bpDiastolic !== null);
         if (bpData.length > 0) {
-            bpChart = new Chart(bpCtx, {
+            bpChart = new Chart(bpCtx.getContext('2d'), {
                 type: 'line',
                 data: {
-                    labels: bpData.map(r => r.date.toLocaleDateString()),
+                    labels: bpData.map(r => new Date(r.date).toLocaleDateString()),
                     datasets: [
                         { label: 'Systolic', data: bpData.map(r => r.bpSystolic), borderColor: '#f44336', backgroundColor: 'rgba(244, 67, 54, 0.1)', tension: 0.4 },
                         { label: 'Diastolic', data: bpData.map(r => r.bpDiastolic), borderColor: '#2196f3', backgroundColor: 'rgba(33, 150, 243, 0.1)', tension: 0.4 }
@@ -332,7 +343,7 @@ async function loadProgressCharts() {
                 }
             });
         } else {
-            document.getElementById('bp-chart').parentElement.innerHTML = 
+            bpCtx.parentElement.innerHTML = 
                 '<div class="empty-state"><i class="fas fa-heartbeat"></i><p>No blood pressure data available yet. Add health records to see your progress!</p></div>';
         }
     } catch (error) {
@@ -340,7 +351,7 @@ async function loadProgressCharts() {
     }
 }
 
-async function handleAppointmentSubmit(e) {
+function handleAppointmentSubmit(e) {
     e.preventDefault();
     if (!currentUser) return;
     
@@ -350,19 +361,24 @@ async function handleAppointmentSubmit(e) {
     appointmentDate.setHours(parseInt(hours), parseInt(minutes));
     
     const formData = {
+        id: 'apt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
         title: document.getElementById('appointment-title').value,
-        date: Timestamp.fromDate(appointmentDate),
+        date: appointmentDate.toISOString(),
         location: document.getElementById('appointment-location').value || '',
         notes: document.getElementById('appointment-notes').value || '',
-        createdAt: Timestamp.now()
+        createdAt: new Date().toISOString()
     };
     
     try {
         showLoading(true);
-        await addDoc(collection(db, 'users', currentUser.uid, 'appointments'), formData);
+        const userData = getUserData();
+        userData.appointments = userData.appointments || [];
+        userData.appointments.push(formData);
+        saveUserData(userData);
+        
         document.getElementById('appointment-form').reset();
         setDefaultDate();
-        await loadAppointments();
+        loadAppointments();
     } catch (error) {
         console.error('Error saving appointment:', error);
     } finally {
@@ -370,27 +386,21 @@ async function handleAppointmentSubmit(e) {
     }
 }
 
-async function loadAppointments(updateCountOnly = false) {
+function loadAppointments(updateCountOnly = false) {
     if (!currentUser) return;
     
     try {
-        const appointmentsQuery = query(
-            collection(db, 'users', currentUser.uid, 'appointments'),
-            orderBy('date', 'asc')
-        );
+        const userData = getUserData();
+        const appointments = (userData.appointments || []).map(apt => ({
+            ...apt,
+            date: new Date(apt.date)
+        })).sort((a, b) => a.date - b.date);
         
-        const appointmentsSnapshot = await getDocs(appointmentsQuery);
-        const appointments = [];
         const now = new Date();
-        
-        appointmentsSnapshot.forEach(doc => {
-            const data = doc.data();
-            const appointmentDate = data.date?.toDate ? data.date.toDate() : new Date(data.date);
-            appointments.push({ id: doc.id, ...data, date: appointmentDate });
-        });
-        
         const upcoming = appointments.filter(apt => apt.date >= now);
-        document.getElementById('upcoming-appointments-count').textContent = upcoming.length;
+        
+        const countEl = document.getElementById('upcoming-appointments-count');
+        if (countEl) countEl.textContent = upcoming.length;
         
         if (updateCountOnly) {
             checkUpcomingAppointments(upcoming);
@@ -407,10 +417,12 @@ async function loadAppointments(updateCountOnly = false) {
 function checkUpcomingAppointments(appointments) {
     const now = new Date();
     const notificationsContainer = document.getElementById('notifications-container');
+    if (!notificationsContainer) return;
+    
     notificationsContainer.innerHTML = '';
     
     appointments.forEach(apt => {
-        const aptDate = apt.date;
+        const aptDate = new Date(apt.date);
         const hoursUntil = (aptDate - now) / (1000 * 60 * 60);
         
         if (hoursUntil <= 24 && hoursUntil > 0) {
@@ -430,6 +442,7 @@ function checkUpcomingAppointments(appointments) {
 
 function displayAppointments(appointments) {
     const container = document.getElementById('appointments-list-container');
+    if (!container) return;
     
     if (appointments.length === 0) {
         container.innerHTML = '<div class="empty-state"><i class="fas fa-calendar-times"></i><p>No appointments scheduled. Schedule your first appointment!</p></div>';
@@ -438,13 +451,14 @@ function displayAppointments(appointments) {
     
     const now = new Date();
     container.innerHTML = appointments.map(apt => {
-        const isUpcoming = apt.date >= now;
+        const aptDate = new Date(apt.date);
+        const isUpcoming = aptDate >= now;
         return `
             <div class="appointment-item ${isUpcoming ? 'upcoming' : ''}">
                 <div class="appointment-header">
                     <div class="appointment-title">${apt.title}</div>
                     <div class="appointment-date">
-                        ${apt.date.toLocaleDateString()} at ${apt.date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        ${aptDate.toLocaleDateString()} at ${aptDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                     </div>
                 </div>
                 ${apt.location ? `<div class="appointment-details"><div class="appointment-detail"><i class="fas fa-map-marker-alt"></i><span>${apt.location}</span></div></div>` : ''}
@@ -455,13 +469,15 @@ function displayAppointments(appointments) {
     }).join('');
 }
 
-window.deleteAppointment = async function(appointmentId) {
+window.deleteAppointment = function(appointmentId) {
     if (!currentUser || !confirm('Are you sure you want to cancel this appointment?')) return;
     
     try {
         showLoading(true);
-        await deleteDoc(doc(db, 'users', currentUser.uid, 'appointments', appointmentId));
-        await loadAppointments();
+        const userData = getUserData();
+        userData.appointments = (userData.appointments || []).filter(apt => apt.id !== appointmentId);
+        saveUserData(userData);
+        loadAppointments();
     } catch (error) {
         console.error('Error deleting appointment:', error);
     } finally {
@@ -474,6 +490,7 @@ function loadHealthTips() {
     
     const tips = healthTips[userProfile.stage] || [];
     const container = document.getElementById('tips-container');
+    if (!container) return;
     
     if (tips.length === 0) {
         container.innerHTML = '<div class="empty-state"><i class="fas fa-lightbulb"></i><p>No tips available for your current stage.</p></div>';
@@ -489,13 +506,13 @@ function loadHealthTips() {
     `).join('');
 }
 
-async function handleProfileUpdate(e) {
+function handleProfileUpdate(e) {
     e.preventDefault();
     if (!currentUser) return;
     
     const updates = {
         name: document.getElementById('profile-name').value,
-        updatedAt: Timestamp.now()
+        updatedAt: new Date().toISOString()
     };
     
     const ageInput = document.getElementById('profile-age');
@@ -510,8 +527,7 @@ async function handleProfileUpdate(e) {
     
     try {
         showLoading(true);
-        await updateDoc(doc(db, 'users', currentUser.uid), updates);
-        userProfile = { ...userProfile, ...updates };
+        updateUserProfile(updates);
         displayUserInfo();
         showSuccess('Profile updated successfully!', document.getElementById('profile-form-success'));
         if (document.getElementById('tips-section').classList.contains('active')) {
@@ -526,13 +542,16 @@ async function handleProfileUpdate(e) {
 
 // Utility functions
 function showLoading(show) {
-    document.getElementById('loading-overlay').classList.toggle('show', show);
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) overlay.classList.toggle('show', show);
 }
 
 function showError(message, element = null) {
     if (element) {
         element.textContent = message;
         element.classList.add('show');
+    } else {
+        console.error(message);
     }
 }
 
@@ -543,4 +562,3 @@ function showSuccess(message, element) {
         setTimeout(() => element.classList.remove('show'), 5000);
     }
 }
-
